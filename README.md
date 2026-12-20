@@ -32,17 +32,17 @@ Every robot is posed from the real game every frame. Each motion is measured in 
 
 ## Verification
 
-From the repository root (Node only; no browser is launched):
+From this repository's root (Node only; no browser is launched). `tests/` and `tools/` are kept on the development computer and are not published:
 
-- `node --test bennyshub/apps/games/ROBOTBASEBALL/tests/simulation.test.cjs`
-- `node --test bennyshub/apps/games/ROBOTBASEBALL/tests/season.test.cjs`
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/motion-qa.cjs 80`: contact, catches, releases, tags on the runner's shoe, feet, bags, collisions and self-clipping across a whole game.
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/batter-clip.cjs` and `tools/pose-clip.cjs`: limbs against the body (pose-clip includes the tag with the ball in the glove). Add `--sheets <dir>` to batter-clip for rendered strips.
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/brawl-qa.cjs` (add `--away`, `--runners` or `--calm`): the benches-clearing brawl. It checks how soon the first punch lands, every punch against what it hits, punches at nobody, limbs into either robot, the knocked-off parts on the grass and in the hands, and the hit batter on first afterwards.
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/batting-view.cjs`: the batting camera's framing (zone centred and clear of the panels, pitcher in view, catcher and umpire out of the zone). Add `--out <dir>` for the rendered views.
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/balance.cjs 2000 sensible` (or `casual`, `random`, and `pro`): who has the edge over whole games, and what each pitch badge brings.
-- `node bennyshub/apps/games/ROBOTBASEBALL/tools/outfield-timing.cjs`: how fast outfielders get to the ball and get rid of it, and which way they face.
-- `JSDOM=<path>/node_modules/jsdom node bennyshub/apps/games/ROBOTBASEBALL/tests/dom-smoke.cjs 30` (add `charge` for Hold to Charge): plays the real page by Space and Enter.
+- `node --test tests/simulation.test.cjs`
+- `node --test tests/season.test.cjs`
+- `node tools/motion-qa.cjs 80`: contact, catches, releases, tags on the runner's shoe, feet, bags, collisions and self-clipping across a whole game.
+- `node tools/batter-clip.cjs` and `tools/pose-clip.cjs`: limbs against the body (pose-clip includes the tag with the ball in the glove). Add `--sheets <dir>` to batter-clip for rendered strips.
+- `node tools/brawl-qa.cjs` (add `--away`, `--runners` or `--calm`): the benches-clearing brawl. It checks how soon the first punch lands, every punch against what it hits, punches at nobody, limbs into either robot, the knocked-off parts on the grass and in the hands, and the hit batter on first afterwards.
+- `node tools/batting-view.cjs`: the batting camera's framing (zone centred and clear of the panels, pitcher in view, catcher and umpire out of the zone). Add `--out <dir>` for the rendered views.
+- `node tools/balance.cjs 2000 sensible` (or `casual`, `random`, and `pro`): who has the edge over whole games, and what each pitch badge brings.
+- `node tools/outfield-timing.cjs`: how fast outfielders get to the ball and get rid of it, and which way they face.
+- `JSDOM=<path>/node_modules/jsdom node tests/dom-smoke.cjs 30` (add `charge` for Hold to Charge): plays the real page by Space and Enter.
 
 ## Code and assets
 
