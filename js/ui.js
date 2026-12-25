@@ -32,6 +32,10 @@
   const presses = new Map();
   const scan = window.NarbeScanManager, voice = window.NarbeVoiceManager, audio = window.BaseballAudio;
   const auto = () => !!scan?.getSettings().autoScan;
+  const selectLabel = () => window.NarbeSwitchInput.label('select');
+  const tapCharge = () => !!window.NarbeSwitchInput?.tapEnabled?.();
+  const tapHint = () => window.NarbeShot?.incremental() ? 'Charge, adjust and lock power. Select at the cue to swing.' :
+    'Select to charge. Select again to swing. Wait to take the pitch.';
   const interval = () => scan?.getScanInterval() || 2000;
   const escape = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const teamsFor = s => s.playerIsAway ? { away: myTeam, home: rivalTeam } : { away: rivalTeam, home: myTeam };
@@ -151,7 +155,7 @@
 
   /* ── Menus ─────────────────────────────────────────────────────────── */
   function unitStatus(team = myTeam) {
-    $('unit-status').innerHTML = '<span><i class="team-dot" style="--team-color:' + team.color + '"></i>TEAM</span><b>' + escape(team.name.toUpperCase()) + '</b><span>BATTING</span><b>' + (prefs.batting === 'pick' ? 'PICK A SWING' : 'HOLD TO CHARGE') + '</b><span>SWITCH LINK</span><b>' + (auto() ? 'ONE SWITCH' : 'TWO SWITCHES') + '</b>';
+    $('unit-status').innerHTML = '<span><i class="team-dot" style="--team-color:' + team.color + '"></i>TEAM</span><b>' + escape(team.name.toUpperCase()) + '</b><span>BATTING</span><b>' + (prefs.batting === 'pick' ? 'PICK A SWING' : tapCharge() ? 'TAP TO CHARGE' : 'HOLD TO CHARGE') + '</b><span>SWITCH LINK</span><b>' + (auto() ? 'ONE SWITCH' : 'TWO SWITCHES') + '</b>';
   }
   function seasonContinueLabel() {
     if (!season.isActive()) return 'Season results';
@@ -295,9 +299,9 @@
       graphics: { name: 'Graphics quality', value: hubGraphics.label().replace('Graphics quality: ', ''), action: () => { hubGraphics.cycle(); again('Graphics quality'); } },
       tts: { name: 'Text to speech', value: tts ? 'On' : 'Off', action: () => { voice?.toggleTTS(); again('Text to speech'); } },
       voice: { name: 'Voice', value: voiceName, action: () => { voice?.cycleVoice(); again('Voice'); } },
-      batting: { name: 'Batting', value: prefs.batting === 'pick' ? 'Pick a Swing' : 'Hold to Charge', desc: prefs.batting === 'pick' ? 'Choose a swing without holding' : 'Hold Enter to charge, let go to swing', action: () => { prefs.batting = prefs.batting === 'pick' ? 'charge' : 'pick'; refresh('Batting'); } },
+      batting: { name: 'Batting', value: prefs.batting === 'pick' ? 'Pick a Swing' : tapCharge() ? 'Tap to Charge' : 'Hold to Charge', desc: prefs.batting === 'pick' ? 'Choose a swing without holding' : tapCharge() ? tapHint() : 'Hold ' + selectLabel() + ' to charge, let go to swing', action: () => { prefs.batting = prefs.batting === 'pick' ? 'charge' : 'pick'; refresh('Batting'); } },
       difficulty: { name: 'Difficulty', value: prefs.difficulty === 'rookie' ? 'Rookie' : 'Pro', desc: prefs.difficulty === 'rookie' ? "Benny's Baseball odds" : 'Visitors hit harder; steals and throws are tougher', action: () => { prefs.difficulty = prefs.difficulty === 'rookie' ? 'pro' : 'rookie'; refresh('Difficulty'); } },
-      pace: { name: 'Game speed', value: PACE_NAMES[prefs.pace], desc: 'How fast robots move. The Hold to Charge pitch never speeds up', action: () => { prefs.pace = PACES[(PACES.indexOf(prefs.pace) + 1) % PACES.length]; refresh('Game speed'); } },
+      pace: { name: 'Game speed', value: PACE_NAMES[prefs.pace], desc: 'How fast robots move. The timed pitch never speeds up', action: () => { prefs.pace = PACES[(PACES.indexOf(prefs.pace) + 1) % PACES.length]; refresh('Game speed'); } },
       camera: { name: 'Camera style', value: prefs.camera === 'cinematic' ? 'Cinematic' : 'Broadcast', desc: prefs.camera === 'cinematic' ? 'The camera follows the ball off the bat' : 'A steady high view of live plays', action: () => { prefs.camera = prefs.camera === 'cinematic' ? 'broadcast' : 'cinematic'; refresh('Camera style'); } },
       motion: { name: 'Camera motion', value: prefs.reducedMotion ? 'Reduced' : 'Smooth', desc: 'Reduced cuts straight to each view, with no shake', action: () => { prefs.reducedMotion = !prefs.reducedMotion; refresh('Camera motion'); } },
       contrast: { name: 'Simple High Contrast', value: prefs.contrast ? 'On' : 'Off', desc: 'White on black menus, bold outlines and a brighter ball', action: () => { prefs.contrast = !prefs.contrast; refresh('Simple High Contrast'); } },
@@ -320,7 +324,8 @@
     const inBasic = basic();
     const steps = [
       ['01 / YOUR AT-BAT', prefs.batting === 'pick' ? 'The pitch is called first: its type, where it is going, and whether it is a favorable, neutral or difficult pitch. Then choose Normal swing, Power swing, Bunt or Take pitch, and your robot swings at that pitch. No holding and no timing. With a runner on base you can try to steal instead.'
-        : 'Choose Ready to swing, hear the pitch, then hold Enter while it comes in: up to 2 seconds is a bunt, 2 to 4 a normal swing, 4 to 6 a power swing. Let go when the ball glows green. Keep holding to take the pitch.'],
+        : window.NarbeShot?.incremental() ? 'Choose Charge to stop the incoming pitch. Adjust power and lock it. Select when the ball glows green to swing or wait to take.'
+        : tapCharge() ? 'Choose Ready to swing. Select to charge. The first third of the meter is a bunt, the middle is a normal swing and the top third is a power swing. Select again when the ball glows green or wait to take.' : 'Choose Ready to swing, hear the pitch, then hold ' + selectLabel() + ' while it comes in: up to 2 seconds is a bunt, 2 to 4 a normal swing, 4 to 6 a power swing. Let go when the ball glows green. Keep holding to take the pitch.'],
       ['02 / YOUR PITCH', 'When the visitors bat, five pitches wait around the plate. Favorable pitches are safer. Risky pitches strike out more batters when they hit the spot, but give up big hits when they miss, and can hit the batter. Mix your pitches: the same pitch again and again gets hit harder.'],
       ['03 / MAKE THE THROW', 'When your robot fields a ground ball, time freezes. The arrow swings to each base you can throw to and says your chance. Choose a base to try for the out, or throw to the pitcher to end the play. A fielder standing at his own bag can take it there himself.'],
       ['04 / THE RULES', 'Nine innings, three outs, three strikes and four balls, exactly like Benny’s Baseball. A tie after nine goes to extra innings. Singles move only the runners who are forced.'],
@@ -355,7 +360,7 @@
   const SWING_TEXT = {
     normal: { name: 'Normal swing', desc: 'Balanced contact and distance' }, power: { name: 'Power swing', desc: 'Swing for extra bases, more risk of a miss' },
     bunt: { name: 'Bunt', desc: 'A short bunt to advance runners' }, take: { name: 'Take pitch', desc: 'Let it pass for a ball or a called strike' },
-    ready: { name: 'Ready to swing', desc: 'Hear the pitch, then hold Enter to charge' }
+    ready: { name: 'Ready to swing', get desc() { return tapCharge() ? tapHint() : 'Hear the pitch, then hold ' + selectLabel() + ' to charge'; } }
   };
   function atBatChoices() {
     const s = sim.s, pitch = s.pitch, pick = s.options.some(o => o.value !== 'ready' && SWING_TEXT[o.value]);
@@ -368,11 +373,17 @@
     list.push({ name: 'Pause', id: 'pause', kind: 'pause', action: pause });
     const call = pitch.type + ', ' + pitch.profile.display;
     if (pick) actionPanel('YOUR AT-BAT · ' + pitch.profile.spoken.toUpperCase(), 'Choose your swing', call + '. ' + pitch.profile.spoken + '.', list, sentences(call, brief('swingPrompt', pitch.profile.spoken, 'Choose your swing, or take the pitch')));
-    else actionPanel('YOUR AT-BAT', 'Batter up!', 'Ready to swing, then hold Enter to charge and let go to swing.', list, brief('batterUp', 'Batter up.', 'Choose Ready to swing. Then hold Enter while the pitch comes in, and let go to swing'));
+    else {
+      const prompt = tapCharge() ? tapHint() : 'Hold ' + selectLabel() + ' while the pitch comes in, and let go to swing.';
+      actionPanel('YOUR AT-BAT', 'Batter up!', prompt, list, brief('batterUp', 'Batter up.', 'Choose Ready to swing. ' + prompt));
+    }
   }
   function chargeControls() {
     changeContext(); items = []; choice?.sync(null);
     showPitchCard(sim.s.pitch, 'CHARGE YOUR SWING');
+    $('charge-fill').style.width = '0%';
+    $('swing-detail').textContent = window.NarbeShot?.incremental() ? 'Lock power before swinging' :
+      tapCharge() ? 'Select again to swing · wait to take' : 'Let go to swing · keep holding to take';
     $('charge-panel').hidden = false; chargeBeeps = 0; zoneSpoken = false; zoneChirpAt = 0;
     updateHint();
   }
@@ -492,12 +503,63 @@
     }
     if (type === 'half') { const team = sideTeam(event.side); speaking(event.text + ' ' + (team ? team.name + ' batting.' : ''), true); return; }
     if (type === 'final') return;
+    if (type === 'chargetier' && s.charge?.tier === 'bunt') { speaking('Bunt', false); return; }
     if (event.text) speaking(event.text, !['chargestart', 'chargetier', 'pitchcall'].includes(type));
   }
 
   /* ── Switch input ─────────────────────────────────────────────────── */
   function keyName(e) { return e.code === 'Space' ? 'Space' : ['Enter', 'NumpadEnter'].includes(e.code) ? 'Enter' : null; }
   const swinging = () => activeGame && screen === 'game' && sim?.s.phase === 'swing';
+  let switchPitch = null;
+  const swingCycle = window.NarbeShot?.cycle();
+  const swingShot = window.NarbeShot?.create({
+    active: () => swinging() && tapCharge() && !!sim.s.charge && !sim.s.charge.result &&
+      (!sim.s.charge.pressed || sim.s.charge === switchPitch),
+    label: () => !sim.s.charge.pressed ? 'Charge' : sim.s.charge.adjustingPower ? 'Lock power' : 'Swing',
+    highlight(item, state, value) {
+      const detail = document.getElementById?.('swing-detail');
+      if (detail && swinging()) detail.textContent = window.NarbeShot.cue(item, state, value) ||
+        (sim.s.charge?.pressed ? 'Select to swing at the cue' : 'Select to charge');
+    },
+    directions: () => sim.s.charge?.adjustingPower ? ['Less power', 'More power'] : null,
+    adjust: delta => {
+      const power = Math.max(0, Math.min(6, Math.round(switchPitch.hold) + delta));
+      switchPitch.pressAt = sim.t - power;
+      sim._chargeStep();
+      return switchPitch.tier + ', ' + Math.round(power / 6 * 100) + ' percent';
+    },
+    pause: () => pause(),
+    speak: text => speaking(text, true)
+  });
+  function stepPitch(dt) {
+    if (swinging() && swingShot?.frozen()) return;
+    // The simulation uses time since press for the batter, meter and swing result.
+    // Only shift the origin of the switch-owned meter. The pitch keeps its clock.
+    if (swinging() && switchPitch && switchPitch === sim.s.charge && !switchPitch.result && swingCycle) {
+      const power = switchPitch.stepped ? switchPitch.hold : swingCycle.advance(switchPitch.hold, 6, dt, dt);
+      switchPitch.pressAt = sim.t + dt - power;
+    }
+    sim.step(dt);
+  }
+  window.NarbeSwitchInput?.registerCharge?.({
+    shot: swingShot,
+    current: () => swinging() && !sim.s.charge?.result ? sim.s.charge : null,
+    charging: () => !!sim.s.charge?.pressed,
+    start() {
+      audio?.unlock();
+      if (sim.chargeStart()) {
+        switchPitch = sim.s.charge;
+        swingCycle?.reset();
+        switchPitch.stepped = switchPitch.adjustingPower = !!window.NarbeShot?.incremental();
+      }
+    },
+    finish() {
+      if (switchPitch !== sim.s.charge) return;
+      if (!switchPitch.adjustingPower) return sim.chargeRelease();
+      switchPitch.adjustingPower = false;
+      speaking('Power locked. Select to swing at the cue.', true);
+    }
+  });
   window.addEventListener('keydown', e => {
     const key = keyName(e); if (!key) return; e.preventDefault(); if (e.repeat || presses.has(key) || inputLocks.has(key)) return;
     audio?.unlock(); presses.set(key, { start: performance.now(), epoch, reverse: false, nextReverse: 3000 });
@@ -517,7 +579,9 @@
   document.addEventListener('narbe-input-cancelled', e => { const key = keyName(e.detail || {}); if (key) presses.delete(key); choice?.cancelInput(); });
   $('pause-button').addEventListener('click', pause);
   $('swing-button').addEventListener('pointerdown', e => { if (!swinging()) return; e.preventDefault(); audio?.unlock(); try { $('swing-button').setPointerCapture(e.pointerId); } catch (_) {} sim.chargeStart(); });
-  for (const name of ['pointerup', 'pointercancel']) $('swing-button').addEventListener(name, () => { if (swinging()) sim.chargeRelease(); });
+  for (const name of ['pointerup', 'pointercancel']) $('swing-button').addEventListener(name, () => {
+    if (swinging() && switchPitch !== sim.s.charge) sim.chargeRelease();
+  });
   function loseFocus() { clearHeld(); if (activeGame && screen === 'game' && sim.s.phase !== 'final') pause(); audio?.pause(); }
   window.addEventListener('blur', loseFocus); document.addEventListener('visibilitychange', () => { if (document.hidden) loseFocus(); });
   window.addEventListener('pagehide', () => { saveMatch(); audio?.dispose(); });
@@ -529,10 +593,13 @@
   }
   function updateHint() {
     const mode = '<b id="access-mode">' + (auto() ? 'AUTO SCAN · ONE SWITCH' : 'TWO SWITCHES') + '</b>';
-    let html = '<span><kbd>SPACE</kbd> Next · hold to scan back</span><span><kbd>ENTER</kbd> Choose</span>';
+    const hint = window.NarbeSwitchInput.hints();
+    let html = (hint.auto ? '' : '<span><kbd>' + escape(hint.scan) + '</kbd> Next' +
+      (hint.reverse ? ' · hold to scan back' : '') + '</span>') + '<span><kbd>' + escape(hint.select) + '</kbd> Choose</span>';
     if (activeGame && screen === 'game') {
       const phase = sim.s.phase;
-      if (phase === 'swing') html = '<span><kbd>ENTER</kbd> Hold to charge · let go to swing</span><span>Keep holding to take the pitch</span>';
+      if (phase === 'swing') html = tapCharge() ? '<span>' + tapHint() + '</span>' :
+        '<span><kbd>' + escape(hint.select) + '</kbd> Hold to charge · let go to swing</span><span>Keep holding to take the pitch</span>';
       else if (phase === 'play' || phase === 'intro') html = '<span>Watch the play</span><span>Pause comes back with the next choice</span>';
       else if (phase === 'result' || phase === 'announce') html = '<span>Next pitch in a moment</span>';
     }
@@ -552,11 +619,13 @@
     const labels = { atbat: ['BATTER’S EYE', sim.playerBatting() ? 'YOUR AT-BAT' : 'AT THE PLATE'], swing: ['BATTER’S EYE', 'HOLD · LET GO TO SWING'], pitchcall: ['MOUND CAM', 'CHOOSE YOUR PITCH'], throw: ['FIELD CAM · TIME FROZEN', 'MAKE THE THROW'], announce: ['BROADCAST', 'PLAY BALL'], result: ['BROADCAST', (s.result?.title || '').toUpperCase()], play: ['BALL CAM', sim.playerBatting() ? 'YOUR ROBOTS RUN' : 'YOUR DEFENSE'], final: ['BROADCAST', 'FINAL'] };
     const label = labels[s.phase] || labels.play; $('camera-label').textContent = label[0]; $('phase-label').textContent = label[1];
     if (s.phase === 'swing' && s.charge) {
+      if (tapCharge()) $('phase-label').textContent = window.NarbeShot?.incremental() ? 'SET POWER · SWING AT THE CUE' : 'CHARGE · SELECT AGAIN TO SWING';
       const c = s.charge, hold = c.pressed ? c.hold : 0;
       $('charge-fill').style.width = Math.min(100, hold / 6 * 100) + '%';
       document.querySelectorAll('#charge-meter .band').forEach(band => band.classList.toggle('lit', c.pressed && band.classList.contains(c.tier || 'bunt')));
       $('swing-button').classList.toggle('held', !!c.pressed); $('swing-button').classList.toggle('window', !!c.inZone);
-      $('swing-label').textContent = c.pressed ? (c.tier || 'bunt').toUpperCase() + ' SWING' : 'HOLD TO SWING';
+      $('swing-label').textContent = c.pressed ? (c.tier || 'bunt').toUpperCase() + ' SWING' :
+        (tapCharge() ? 'SELECT TO CHARGE' : 'HOLD TO SWING');
     }
   }
   // The pitch title over the zone: the highlighted location's pitch, badge and spot, or (nothing
@@ -633,7 +702,7 @@
     updateInput(); flushSpeech(now);
     const playing = activeGame && screen === 'game' && !document.hidden;
     if (playing) {
-      sim.step(dt);
+      stepPitch(dt);
       if (sim.s.phase !== phaseSeen) renderPhase();
       const phase = sim.s.phase;
       if ((phase === 'announce' || phase === 'result') && now - gateStarted >= gateMin && sceneReady(now)) { sim.proceed(); if (sim.s.phase !== phaseSeen) renderPhase(); }

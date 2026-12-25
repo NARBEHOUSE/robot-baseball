@@ -2,6 +2,14 @@
 
 Robot Baseball is a 3D robot baseball game for Benny's Hub, playable with one or two switches. It rebuilds Benny's Baseball the way Robot Football rebuilt Benny's Football. It keeps the same rules, the same nine colour teams (named like Robot Football's: the Rustbots, Blueborgs, Greentrons, Goldbots, Violetrons, Copperbots, Rosebots, Chromebots and Carbonbots), the same season (with the odds leaned your way on Rookie), and plays them in a night ballpark with a full team of robots. Open `index.html` through the hub, or directly in a browser with WebGL. The engine, models and sounds are bundled locally, so there is no account, CDN or build step.
 
+## Hub switch controls
+
+Use **Scan** (Space by default) to move the highlight and **Select** (Enter) to choose. With **Auto Scan**, the highlight moves for you. In [Hub Settings](https://narbehouse.github.io/bennyshub/), you can change the buttons and choose whether a tap acts on press or on release. With **On Press** or hold shortcuts off, each tap acts once. To turn off Auto Scan in a game, select the same setting again to confirm.
+
+With **Tap to Charge**, select once to start the swing meter and again to swing.
+
+The Space, Enter and hold instructions below describe the default buttons with **On Release** and hold shortcuts enabled. Use your assigned Scan and Select buttons in their place.
+
 ## How a game goes
 
 Choose **Quick game** (pick your team and a rival) or **Season** (16 games, then the playoffs). Every pitch waits for a choice, and nothing is chosen until you scan to it: each menu opens with nothing highlighted.
